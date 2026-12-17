@@ -28,6 +28,9 @@ AttendTrack is a personal attendance and salary tracker that runs directly in th
 - Sundays and holidays are credited as full paid days.
 - PL and unused PL are credited according to the app rules.
 - Late arrivals or early exits reduce earned pay through short-time deduction.
+- Loss of Pay shows how much of the daily rate remains unpaid after worked time and paid leave. It stops at ₹0. A dash means the salary is unset or the workday is in the future.
+- Current totals sum the selected month's daily payouts and losses before rounding. They include paid Sundays and holidays and exclude future working days and unused leave bonuses.
+- Daily losses can differ from the monthly deduction because the monthly calculation also includes overtime, unused leave credits, and pay yet to be earned.
 - The deduction card shows the actual difference between monthly salary and earned pay.
 
 ### Payslip Generator

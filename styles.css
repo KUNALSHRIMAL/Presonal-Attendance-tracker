@@ -293,6 +293,16 @@ tbody td { padding:0.6rem 0.85rem; font-family:var(--mono); font-size:0.78rem; }
 .dur { color:var(--green); font-weight:700; }
 .ot  { color:var(--yellow); }
 .short { color:var(--red); }
+.poc, .lop { color:var(--text3); font:0.78rem var(--mono); white-space:nowrap; }
+.poc.positive { color:var(--green); font-weight:600; }
+.lop.positive { color:var(--red); font-weight:600; }
+.pay-totals {
+  background:var(--surface2); border-top:2px solid var(--border2);
+  color:var(--text); font:0.78rem var(--mono);
+}
+.pay-totals th { text-align:right; }
+.pay-totals th, .pay-totals td { padding:0.85rem; }
+.day-cards .pay-totals { padding:0.9rem; border-radius:var(--radius-sm); }
 
 /* Inline editable */
 .e-time {

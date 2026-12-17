@@ -145,15 +145,34 @@
             <th>Date</th><th>Day</th><th>Status</th>
             <th>Check In</th><th>Check Out</th>
             <th>Hours</th><th>OT/Short</th>
-            <th>Paid Leave</th><th>Payout</th><th>Note</th><th></th>
+            <th>Paid Leave</th><th>Payout</th>
+            <th title="Amount below the full daily rate after attendance and paid leave credits">Loss of Pay</th>
+            <th>Note</th><th></th>
           </tr>
         </thead>
         <tbody id="tableBody"></tbody>
+        <tfoot>
+          <tr class="pay-totals">
+            <th scope="row" colspan="8">Current totals</th>
+            <td class="poc"></td>
+            <td class="lop"></td>
+            <td colspan="2"></td>
+          </tr>
+        </tfoot>
       </table>
     </div>
 
     <!-- Mobile Cards -->
-    <div class="day-cards" id="dayCards"></div>
+    <div class="day-cards">
+      <div id="dayCards"></div>
+      <div class="pay-totals">
+        <strong>Current totals</strong>
+        <div class="day-card-body">
+          <div class="day-card-field"><label>Payout</label><span class="poc"></span></div>
+          <div class="day-card-field"><label>Loss of Pay</label><span class="lop"></span></div>
+        </div>
+      </div>
+    </div>
 
   </div>
 

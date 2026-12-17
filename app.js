@@ -132,7 +132,7 @@ function refreshRow(date){
       else if(e&&(e.checkIn||e.checkOut)) sc.innerHTML=`<span class="badge b-present">✓ Present</span>`;
       else sc.innerHTML=`<span class="badge b-absent">✗ Absent</span>`;
     }
-    const hc=row.querySelector('.hc'), oc=row.querySelector('.oc'), bc=row.querySelector('.bc'), poc=row.querySelector('.poc');
+    const hc=row.querySelector('.hc'), oc=row.querySelector('.oc'), bc=row.querySelector('.bc');
     let hoursHTML=`<span style="color:var(--text3)">—</span>`, otHTML=`<span style="color:var(--text3)">—</span>`;
     if(e&&e.checkIn&&e.checkOut){
       const mins=tdm(e.checkIn,e.checkOut);
@@ -146,7 +146,6 @@ function refreshRow(date){
     }
     if(hc) hc.innerHTML=hoursHTML;
     if(oc) oc.innerHTML=otHTML;
-    if(poc) poc.innerHTML=payoutHTML(date);
     if(bc){
       const hasData=e&&(e.checkIn||e.checkOut||e.note||e.paidLeave);
       bc.innerHTML=hasData?`<button class="row-btn" onclick="delEntry('${date}')" title="Clear">✕</button>`
@@ -240,7 +239,8 @@ function renderTable(){
       <td class="hc">${hoursHTML}</td>
       <td class="oc">${otHTML}</td>
       <td>${plBtn}</td>
-      <td class="poc">${payoutHTML(date)}</td>
+      <td class="poc"></td>
+      <td class="lop"></td>
       <td><input class="e-note" type="text" value="${noteVal}" placeholder="note…" onchange="ic('${date}','note',this.value)"></td>
       <td class="bc">${hasData?`<button class="row-btn" onclick="delEntry('${date}')">✕</button>`:`<button class="row-btn add" onclick="qfill('${date}')">＋</button>`}</td>
     `;
@@ -304,7 +304,10 @@ function updateMobileCard(date,mc,info){
     <div style="display:flex;align-items:center;gap:0.5rem;margin-top:0.5rem;flex-wrap:wrap;">
       <span>${info.hoursHTML}</span>
       <span>${info.otHTML}</span>
-      <span class="mc-poc">${payoutHTML(date)}</span>
+    </div>
+    <div class="day-card-body">
+      <div class="day-card-field"><label>Payout</label><span class="poc"></span></div>
+      <div class="day-card-field"><label>Loss of Pay</label><span class="lop"></span></div>
     </div>
     <div class="day-card-actions">
       ${info.plBtn}
@@ -315,45 +318,43 @@ function updateMobileCard(date,mc,info){
 }
 
 // ── DAY PAYOUT ───────────────────────────────────────────────────────────────
-function computeDayPayout(date){
-  const salary=monthlySalary||parseFloat(document.getElementById('salaryInput')?.value)||0;
-  if(!salary||salary<=0) return null;
-  const totalDaysInMonth=new Date(currentYear,currentMonth+1,0).getDate();
-  const perDay=salary/totalDaysInMonth;
-  const perMin=perDay/(WORK_HOURS*60);
-  const dateObj=dateFromKey(date), dow=dateObj.getDay();
-  if(dow===0) return {amount:perDay,future:false};
-  if(holidays[date]) return {amount:perDay,future:false};
-  const today=new Date(); today.setHours(0,0,0,0);
-  if(dateObj>today) return {amount:null,future:true};
+function computeDayPayout(date,perDay,today){
+  if(!perDay) return null;
+  const dateObj=dateFromKey(date);
+  if(dateObj.getDay()===0||holidays[date]) return perDay;
+  if(dateObj>today) return null;
   const e=attendance[date];
-  if(e?.paidLeave){
-    let mins=getPaidLeaveMins();
-    if(e.checkIn&&e.checkOut){const m=tdm(e.checkIn,e.checkOut); if(m>0) mins+=m;}
-    return {amount:mins*perMin,future:false};
+  let mins=e?.paidLeave ? getPaidLeaveMins() : 0;
+  if(e?.checkIn&&e.checkOut){
+    const worked=tdm(e.checkIn,e.checkOut);
+    if(worked>0) mins+=worked;
   }
-  if(e&&e.checkIn&&e.checkOut){
-    const m=tdm(e.checkIn,e.checkOut);
-    if(m>0) return {amount:m*perMin,future:false};
-  }
-  return {amount:0,future:false};
+  return mins*(perDay/(WORK_HOURS*60));
 }
-function payoutHTML(date){
-  const p=computeDayPayout(date);
-  if(!p||p.future) return `<span style="color:var(--text3)">—</span>`;
-  const amt=Math.round(p.amount);
-  return amt>0
-    ? `<span style="color:var(--green);font-weight:600;">₹${amt.toLocaleString('en-IN')}</span>`
-    : `<span style="color:var(--text3)">₹0</span>`;
+function displayDayAmount(cell,amount){
+  const rounded=Math.round(amount);
+  cell.textContent=amount===null ? '—' : '₹'+rounded.toLocaleString('en-IN');
+  cell.classList.toggle('positive',rounded>0);
 }
-function refreshPayoutColumn(){
-  document.querySelectorAll('#tableBody tr[data-d]').forEach(tr=>{
-    const poc=tr.querySelector('.poc');
-    if(poc) poc.innerHTML=payoutHTML(tr.dataset.d);
+function displayPay(row,payout,loss){
+  displayDayAmount(row.querySelector('.poc'),payout);
+  displayDayAmount(row.querySelector('.lop'),loss);
+}
+function refreshPayColumns(perDay,today){
+  let totalPayout=0, totalLoss=0;
+  document.querySelectorAll('#tableBody tr[data-d]').forEach(row=>{
+    const date=row.dataset.d;
+    const payout=computeDayPayout(date,perDay,today);
+    const loss=payout===null ? null : Math.max(0,perDay-payout);
+    if(payout!==null){
+      totalPayout+=payout;
+      totalLoss+=loss;
+    }
+    displayPay(row,payout,loss);
+    displayPay(document.querySelector(`.day-card[data-d="${date}"]`),payout,loss);
   });
-  document.querySelectorAll('.day-card[data-d]').forEach(mc=>{
-    const poc=mc.querySelector('.mc-poc');
-    if(poc) poc.innerHTML=payoutHTML(mc.dataset.d);
+  document.querySelectorAll('.pay-totals').forEach(row=>{
+    displayPay(row,perDay ? totalPayout : null,perDay ? totalLoss : null);
   });
 }
 
@@ -426,7 +427,7 @@ function updateSalary(){
   if(!salary||salary<=0){
     [perDayEl,earnedEl,deductionEl,netEl,totalPayoutEl].forEach(el=>{if(el)el.textContent='₹ —';});
     if(formulaEl)formulaEl.textContent='Enter salary above to see calculation';
-    refreshPayoutColumn();
+    refreshPayColumns();
     return;
   }
 
@@ -514,7 +515,7 @@ function updateSalary(){
       : `No deduction ✓`)+
     (futureWorkDays>0?`<br>Total Monthly Payout = Earned So Far + ${futureWorkDays} remaining day${futureWorkDays>1?'s':''} × ₹${perDay.toFixed(2)} = ${fmtINR(totalMonthlyPayout)}`:'');
 
-  refreshPayoutColumn();
+  refreshPayColumns(perDay,today);
 }
 
 // ── EXPORT CSV ───────────────────────────────────────────────────────────────
